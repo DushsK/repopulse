@@ -15,6 +15,34 @@ from repopulse.cli import main
 
 
 class TestCLI(unittest.TestCase):
+    def test_config_validate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict("os.environ", {"REPOPULSE_CONFIG": ""}):
+            path = Path(tmp) / ".repopulse.json"
+            path.write_text('{"thresholds": {"min_health_score": 75}}', encoding="utf-8")
+            for target in (tmp, str(path)):
+                with self.subTest(target=target), redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(main(["config", target, "--validate"]), 0)
+                    self.assertIn("valid", out.getvalue().lower())
+
+    def test_config_validate_rejects_invalid_or_missing_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "custom.json"
+            for content in (None, "{", '{"ignore_dirs": "vendor"}', '{"thresholds": {"max_file_size_kb": -1}}'):
+                if content is not None:
+                    path.write_text(content, encoding="utf-8")
+                with self.subTest(content=content), redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(main(["config", str(path), "--validate"]), 1)
+                    self.assertIn("Error:", err.getvalue())
+
+    def test_config_validate_respects_environment_and_explicit_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "custom.json"
+            path.write_text("{}", encoding="utf-8")
+            with mock.patch.dict("os.environ", {"REPOPULSE_CONFIG": str(path)}), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(["config", "--validate"]), 0)
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(main(["config", str(path.with_name("missing.json")), "--validate"]), 1)
+
     def test_scan_json_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

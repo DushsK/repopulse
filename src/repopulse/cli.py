@@ -61,6 +61,21 @@ def _render_tabular(
     return format_table(headers, rows)
 
 
+def _cmd_config(args: argparse.Namespace) -> int:
+    """Validate the selected configuration without scanning the repository."""
+    path = Path(args.path)
+    try:
+        if path.is_dir():
+            load_config(path, require_file=True)
+        else:
+            load_config(path.parent, path, require_file=True)
+    except OSError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    print("Configuration is valid.")
+    return 0
+
+
 def _cmd_scan(args: argparse.Namespace) -> int:
     root = Path(args.path)
     config = load_config(root, Path(args.config) if args.config else None)
@@ -336,6 +351,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("-V", "--version", action="version", version=f"repopulse {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    config_parser = subparsers.add_parser("config", help="Check a configuration file")
+    config_parser.add_argument("path", nargs="?", default=".", help="Config file or project directory (default: .)")
+    config_parser.add_argument("--validate", action="store_true", required=True, help="Validate without scanning")
+    config_parser.set_defaults(handler=_cmd_config)
 
     scan_parser = subparsers.add_parser("scan", help="Analyze languages and lines of code")
     _add_common_options(scan_parser, extra_formats=("html",))

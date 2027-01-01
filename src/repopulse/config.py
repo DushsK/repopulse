@@ -76,7 +76,9 @@ def find_config_file(root: Path) -> Path | None:
     return None
 
 
-def load_config(root: Path, explicit_path: Path | None = None) -> dict[str, Any]:
+def load_config(
+    root: Path, explicit_path: Path | None = None, *, require_file: bool = False
+) -> dict[str, Any]:
     """Load and validate configuration from disk and merge it with defaults."""
     config = deepcopy(DEFAULT_CONFIG)
     config_file = explicit_path
@@ -84,6 +86,8 @@ def load_config(root: Path, explicit_path: Path | None = None) -> dict[str, Any]
         env_path = os.environ.get("REPOPULSE_CONFIG")
         config_file = Path(env_path) if env_path else find_config_file(root)
     if config_file is None or not config_file.exists():
+        if require_file:
+            raise FileNotFoundError(f"No configuration file found at {config_file or root}.")
         return config
 
     with config_file.open("r", encoding="utf-8") as handle:

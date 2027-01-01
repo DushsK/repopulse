@@ -124,6 +124,14 @@ repopulse audit . --strict || echo "audit gate failed"
 
 ## Configuration
 
+To validate configuration without scanning files, run `repopulse config --validate`
+from the project root. You can also pass a directory or a specific JSON file,
+for example `repopulse config ci/settings.json --validate`. An explicit file
+takes precedence over `REPOPULSE_CONFIG`. For a directory, the usual environment
+and local discovery rules apply. The command exits with 0 for a valid file and
+1 for a missing, unreadable or invalid file. Other commands can still use defaults
+when no configuration file is present.
+
 Add a `.repopulse.json` file to your project root to customize ignore rules and audit thresholds:
 
 A complete example using every supported key:
